@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Results - Stock Market Predictor</title>
+    <style>
+        :root {
+            --primary-color: #2196f3;
+            --background-color: #1a1a1a;
+            --card-background: #2d2d2d;
+            --text-color: #ffffff;
+            --border-color: #404040;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+            --gauge-size: 300px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            min-height: 100vh;
+        }
+
+        .result-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        .symbol {
+            font-size: 1.5em;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .gauge-section {
+            background: var(--card-background);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .gauge-container {
+            position: relative;
+            width: var(--gauge-size);
+            height: calc(var(--gauge-size) / 2);
+            margin: 20px auto;
+        }
+
+        .gauge {
+            width: 100%;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .confidence-text {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 20px 0;
+            transition: color 0.3s ease;
+        }
+
+        .prediction-status {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .status-up {
+            color: var(--success-color);
+        }
+
+        .status-down {
+            color: var(--error-color);
+        }
+
+        .details-section {
+            background: var(--card-background);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .price-info {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .current-price {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .price-change {
+            font-size: 1.2em;
+        }
+
+        .price-change.positive {
+            color: var(--success-color);
+        }
+
+        .price-change.negative {
+            color: var(--error-color);
+        }
+
+        .technical-factors {
+            margin-top: 20px;
+        }
+
+        .technical-factors h3 {
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .factor-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .factor-item:last-child {
+            border-bottom: none;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .new-prediction-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .new-prediction-btn:hover {
+            background: #1976d2;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        /* Animation delays for staggered entrance */
+        .gauge-section {
+            animation-delay: 0.1s;
+        }
+
+        .details-section {
+            animation-delay: 0.3s;
+        }
+
+        .actions {
+            animation-delay: 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <div class="header animate-in">
+            <h1>Prediction Results</h1>
+            <div class="symbol" id="symbolDisplay"></div>
+        </div>
+
+        <div class="main-content">
+            <div class="gauge-section animate-in">
+                <div class="gauge-container">
+                    <div id="confidenceGauge" class="gauge"></div>
+                </div>
+                <div id="confidenceText" class="confidence-text">--</div>
+                <div id="predictionStatus" class="prediction-status">--</div>
+            </div>
+
+            <div class="details-section animate-in">
+                <div class="price-info">
+                    <div class="current-price" id="currentPrice">--</div>
+                    <div class="price-change" id="priceChange">--</div>
+                </div>
+                <div class="technical-factors">
+                    <h3>Key Technical Factors</h3>
+                    <div id="technicalFactors"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions animate-in">
+            <button class="new-prediction-btn" onclick="window.location.href='/'">
+                New Prediction
+            </button>
+        </div>
+    </div>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script>
+        // Get prediction data from server on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const symbol = window.location.pathname.split('/').pop();
+            document.getElementById('symbolDisplay').textContent = symbol;
+
+            // Fetch the cached prediction result
+            fetch(`/api/result/${symbol}`)
+                .then(response => response.json())
+                .then(data => updateDisplay(data))
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.location.href = '/';
+                });
+        });
+
+        function setupGauge(prediction, confidence) {
+            const width = 300;
+            const height = 150;
+            const radius = Math.min(width, height);
+
+            d3.select("#confidenceGauge").selectAll("*").remove();
+
+            const svg = d3.select("#confidenceGauge")
+                .append("svg")
+                .attr("width", width)
+                .attr("height", height);
+
+            const g = svg.append("g")
+                .attr("transform", `translate(${width/2},${height})`);
+
+            const arc = d3.arc()
+                .innerRadius(radius * 0.6)
+                .outerRadius(radius * 0.8)
+                .startAngle(-Math.PI / 2)
+                .endAngle(Math.PI / 2);
+
+            g.append("path")
+                .datum({ endAngle: Math.PI / 2 })
+                .style("fill", "#444")
+                .attr("d", arc);
+
+            const color = prediction === 'UP' ? 'var(--success-color)' : 'var(--error-color)';
+            const foreground = g.append("path")
+                .datum({ endAngle: -Math.PI / 2 })
+                .style("fill", color)
+                .attr("d", arc);
+
+            foreground.transition()
+                .duration(750)
+                .attrTween("d", function(d) {
+                    const interpolate = d3.interpolate(
+                        d.endAngle,
+                        (-0.5 + confidence) * Math.PI
+                    );
+                    return function(t) {
+                        d.endAngle = interpolate(t);
+                        return arc(d);
+                    };
+                });
+        }
+
+        function updateDisplay(data) {
+            // Update gauge
+            setupGauge(data.prediction, data.confidence);
+            
+            // Update confidence text
+            const confidenceText = document.getElementById('confidenceText');
+            confidenceText.textContent = `${(data.confidence * 100).toFixed(1)}%`;
+            confidenceText.style.color = data.prediction === 'UP' ? 'var(--success-color)' : 'var(--error-color)';
+
+            // Update prediction status
+            const status = document.getElementById('predictionStatus');
+            status.textContent = data.prediction;
+            status.className = `prediction-status status-${data.prediction.toLowerCase()}`;
+
+            // Update price information
+            document.getElementById('currentPrice').textContent = `$${data.current_price.toFixed(2)}`;
+            const priceChange = document.getElementById('priceChange');
+            const changeClass = data.price_change >= 0 ? 'positive' : 'negative';
+            priceChange.textContent = `${data.price_change >= 0 ? '+' : ''}${data.price_change.toFixed(2)}%`;
+            priceChange.className = `price-change ${changeClass}`;
+
+            // Update technical factors
+            const factorsContainer = document.getElementById('technicalFactors');
+            factorsContainer.innerHTML = data.factors.map(factor => `
+                <div class="factor-item">
+                    <span>${factor.name}</span>
+                    <span>${factor.value}</span>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

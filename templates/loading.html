@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processing Prediction - Stock Market Predictor</title>
+    <style>
+        :root {
+            --primary-color: #2196f3;
+            --background-color: #1a1a1a;
+            --card-background: #2d2d2d;
+            --text-color: #ffffff;
+            --border-color: #404040;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .loading-container {
+            max-width: 800px;
+            width: 90%;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        .header .symbol {
+            font-size: 1.2em;
+            margin-top: 10px;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+
+        .progress-section {
+            background: var(--card-background);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-status {
+            text-align: center;
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            animation: pulse 1.5s infinite;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: var(--border-color);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        .terminal {
+            background: #000;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.5;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .terminal-line {
+            color: #00ff00;
+            margin: 0;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-message {
+            background: var(--card-background);
+            border: 1px solid var(--error-color);
+            color: var(--error-color);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .error-message h3 {
+            margin-top: 0;
+        }
+
+        .cancel-button {
+            background: transparent;
+            border: 2px solid var(--border-color);
+            color: var(--text-color);
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .cancel-button:hover {
+            border-color: var(--error-color);
+            color: var(--error-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-container">
+        <div class="header">
+            <h1>Processing Prediction</h1>
+            <div class="symbol" id="symbolDisplay"></div>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-status" id="loadingStatus">Initializing...</div>
+            <div class="progress-bar">
+                <div id="progressBarFill" class="progress-bar-fill"></div>
+            </div>
+        </div>
+
+        <div id="terminal" class="terminal"></div>
+        
+        <div id="errorMessage" class="error-message">
+            <h3>Error</h3>
+            <p id="errorText"></p>
+        </div>
+
+        <div style="text-align: center;">
+            <button class="cancel-button" onclick="window.location.href='/'">Cancel</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        // Get symbol from URL
+        const symbol = window.location.pathname.split('/').pop();
+        document.getElementById('symbolDisplay').textContent = symbol;
+
+        // Track displayed messages to prevent duplicates
+        const displayedMessages = new Set();
+
+        function addTerminalLine(text) {
+            const terminal = document.getElementById('terminal');
+            // Only add the line if we haven't shown it before
+            if (!displayedMessages.has(text)) {
+                const line = document.createElement('pre');
+                line.className = 'terminal-line';
+                line.textContent = text;
+                terminal.appendChild(line);
+                terminal.scrollTop = terminal.scrollHeight;
+                displayedMessages.add(text);
+            }
+        }
+
+        function updateLoadingStatus(status, progress) {
+            document.getElementById('loadingStatus').textContent = status;
+            document.getElementById('progressBarFill').style.width = `${progress}%`;
+            
+            if (progress === 100) {
+                // Clear displayed messages before redirecting
+                displayedMessages.clear();
+                setTimeout(() => {
+                    window.location.href = `/result/${symbol}`;
+                }, 1000);
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const errorText = document.getElementById('errorText');
+            errorText.textContent = message;
+            errorDiv.style.display = 'block';
+            // Clear displayed messages when there's an error
+            displayedMessages.clear();
+        }
+
+        // Setup WebSocket
+        const socket = io();
+        
+        socket.on('terminal_output', function(data) {
+            addTerminalLine(data.message);
+        });
+
+        socket.on('status_update', function(data) {
+            updateLoadingStatus(data.status, data.progress);
+        });
+
+        socket.on('connect', function() {
+            addTerminalLine('Connected to server');
+            // Start prediction process
+            fetch(`/api/predict/${symbol}`)
+                .catch(error => {
+                    showError('Failed to start prediction. Please try again.');
+                    console.error('Error:', error);
+                });
+        });
+
+        socket.on('disconnect', function() {
+            addTerminalLine('Disconnected from server');
+        });
+
+        socket.on('prediction_error', function(data) {
+            showError(data.message);
+        });
+    </script>
+</body>
+</html>
